@@ -82,7 +82,7 @@ const modes=[
 {id:"CPvP",label:"CPvP",icon:"⚔️",color:"#ff5d70"},
 {id:"Sword",label:"Sword",icon:"🗡️",color:"#54c6ff"},
 {id:"NethPot",label:"NethPot",icon:"🧪",color:"#b38aff"},
-{id:"Spear",label:"Spear",icon:"➶",color:"#34e8a2"},
+{id:"Spear",label:"Spear Mace",icon:"➶",color:"#34e8a2"},
 {id:"Mace",label:"Mace",icon:"🔨",color:"#ff9a43"},
 {id:"UHC",label:"UHC",icon:"❤️",color:"#ff596b"},
 {id:"Lifesteal",label:"Lifesteal",icon:"💗",color:"#e15bcc"},
@@ -145,12 +145,14 @@ function getTier(p,m){return p.tiers?.[m]||""}
 function render(){
  renderModes();
  const q=document.getElementById("search").value.trim().toLowerCase();
- const tierScore=tier=>{if(!tier)return 999;const match=/^(HT|LT)([1-5])$/.exec(tier);if(!match)return 999;return(Number(match[2])-1)*2+(match[1]==="HT"?0:1)};
+ // Lower tierScore means a stronger tier. Overall adds the scores from all 8 gamemodes.
+ const tierScore=tier=>{if(!tier)return 0;const match=/^(HT|LT)([1-5])$/.exec(String(tier).trim().toUpperCase());if(!match)return 0;return 10-((Number(match[2])-1)*2+(match[1]==="HT"?0:1));};
+ const overallTierScore=p=>modes.filter(m=>m.id!=="Overall").reduce((total,m)=>total+tierScore(p.tiers?.[m.id]),0);
  const shown=players.filter(p=>String(p.name||"").toLowerCase().includes(q))
  .filter(p=>activeMode==="Overall"?Object.values(p.tiers||{}).some(Boolean):Boolean(p.tiers?.[activeMode]))
- .sort((a,b)=>{if(activeMode!=="Overall"){const diff=tierScore(a.tiers?.[activeMode])-tierScore(b.tiers?.[activeMode]);if(diff!==0)return diff}return(Number(b.points)||0)-(Number(a.points)||0)});
- document.getElementById("page-title").textContent=activeMode==="Overall"?"Overall Minecraft PvP Rankings":activeMode+" Rankings";
- document.getElementById("page-sub").textContent=activeMode==="Overall"?`Players ranked by points across ${modes.length-1} gamemodes`:`Players ranked in ${activeMode}`;
+ .sort((a,b)=>{if(activeMode==="Overall"){const diff=overallTierScore(b)-overallTierScore(a);if(diff!==0)return diff;}else{const diff=tierScore(b.tiers?.[activeMode])-tierScore(a.tiers?.[activeMode]);if(diff!==0)return diff;}return(Number(b.points)||0)-(Number(a.points)||0)});
+ document.getElementById("page-title").textContent=activeMode==="Overall"?"Overall Minecraft PvP Rankings":(modes.find(m=>m.id===activeMode)?.label||activeMode)+" Rankings";
+ document.getElementById("page-sub").textContent=activeMode==="Overall"?`Players ranked by combined tier strength across ${modes.length-1} gamemodes`:`Players ranked in ${modes.find(m=>m.id===activeMode)?.label||activeMode}`;
  if(!shown.length){playerList.innerHTML='<div class="empty">No players found. Add a player below.</div>';renderAdminPlayers();return}
  playerList.innerHTML=shown.map((p,i)=>{
   const modeList=activeMode==="Overall"?modes.filter(m=>m.id!=="Overall"):modes.filter(m=>m.id===activeMode);
